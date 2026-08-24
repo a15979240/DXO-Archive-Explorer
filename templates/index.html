@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <title>DxO 6 雲端降噪</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #1a1d2e; padding: 10px; margin: 0; color: #e0e0e0; }
+        .container { max-width: 1400px; width: 100%; margin: auto; }
+        .card { width: 100%; max-width: 100%; background: #242836; padding: 16px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); margin-bottom: 20px; }
+        h2 { margin-top: 0; font-size: 20px; color: #ffffff; }
+        h3 { margin-top: 0; font-size: 16px; color: #ffffff; }
+        input, button { width: 100%; margin: 10px 0; padding: 14px; border-radius: 10px; border: 1px solid #3a3f50; box-sizing: border-box; }
+        input { background: #2d3142; color: #e0e0e0; }
+        input::placeholder { color: #808080; }
+        button { background: #28a745; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:active { background: #218838; transform: scale(0.98); }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-back { background: #17a2b8; margin-bottom: 10px; }
+        .btn-back:hover { background: #138496; }
+        .progress-container { width: 100%; background-color: #3a3f50; border-radius: 10px; margin: 10px 0; display: none; overflow: hidden; }
+        .progress-bar { width: 0%; height: 22px; background: #28a745; text-align: center; line-height: 22px; color: white; font-size: 12px; }
+        .queue-info { font-size: 14px; color: #28a745; font-weight: bold; text-align: center; margin-bottom: 10px; padding: 8px; background: #1b3a1b; border-radius: 5px; }
+        .btn-group { display: flex; gap: 10px; }
+        .btn-group button { flex: 1; margin: 0; }
+        .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; }
+        .gallery-item { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid #3a3f50; background: #2d3142; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; }
+        .gallery-item.selected { border-color: #28a745; box-shadow: 0 0 0 2px rgba(40,167,69,0.12); }
+        .gallery-item .thumb-frame { width: 100%; background: #1a1d2e; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .gallery-item img { width: 100%; max-width: 100%; height: auto; object-fit: contain; display: block; }
+        .gallery-item .checkbox-label { position: absolute; top: 10px; left: 10px; width: 10px; height: 10px; border-radius: 4px; background: rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; z-index: 5; cursor: pointer; }
+        .gallery-item .checkbox-label:hover { background: rgba(255,255,255,1); }
+        .gallery-item .discord-file-select { width: 100%; height: 100%; margin: 0; accent-color: #28a745; cursor: pointer; }
+        .gallery-info { padding: 10px; background: #1f2230; font-size: 13px; box-sizing: border-box; width: 100%; color: #e0e0e0; }
+        .gallery-info .name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+        .gallery-info .size { color: #a0a0a0; }
+        .view-btn { display: block; margin-top: 8px; padding: 10px 12px; background: #007bff; color: white; border-radius: 8px; text-decoration: none; font-size: 13px; text-align: center; width: 100%; box-sizing: border-box; }
+        .view-btn:hover { background: #0056b3; }
+        .gallery-dl { display: flex; gap: 5px; margin-top: 5px; }
+        .gallery-dl a { flex: 1; padding: 10px; background: #007bff; color: white; text-align: center; border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: none; }
+        .gallery-dl a:hover { background: #0056b3; }
+        .archives { margin-top: 20px; }
+        .archive-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+        .archive-btn { background: #007bff; padding: 14px; border: none; color: white; border-radius: 10px; cursor: pointer; font-size: 15px; }
+        .archive-btn:hover { background: #0056b3; }
+        #status { font-size: 14px; text-align: center; color: #a0a0a0; margin-top: 10px; }
+        .view-toggle { display: none; }
+        .verify-result { margin-top: 15px; padding: 12px; background: #2d3142; border-radius: 8px; display: none; font-size: 13px; color: #e0e0e0; }
+        .verify-result div { margin: 6px 0; }
+        .verify-result strong { color: #ffffff; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #3a3f50; flex-wrap: wrap; }
+        .tab-btn { background: none; border: none; padding: 10px 15px; color: #a0a0a0; cursor: pointer; font-weight: bold; border-bottom: 3px solid transparent; margin-bottom: -2px; flex: 1; text-align: center; }
+        .tab-btn.active { color: #007bff; border-bottom-color: #007bff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .discord-form { background: #2d3142; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        select, textarea { width: 100%; margin: 10px 0; padding: 12px; border-radius: 10px; border: 1px solid #3a3f50; box-sizing: border-box; background: #2d3142; color: #e0e0e0; }
+        select::placeholder, textarea::placeholder { color: #808080; }
+        textarea { min-height: 100px; resize: vertical; font-family: inherit; }
+        @media(max-width: 640px) {
+            body { padding: 8px; }
+            .container { padding: 0 4px; }
+            .card { padding: 16px 14px; }
+            .btn-group { flex-direction: column; }
+            .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tab-btn { padding: 12px 10px; }
+            .gallery-item .checkbox-label { top: 8px; left: 8px; width: 12px; height: 12px; border-radius: 4px; }
+            .gallery-info { font-size: 14px; padding: 10px; }
+            .archive-btn { font-size: 16px; padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 主視圖 -->
+        <div id="mainView">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>☁️ DxO6 雲端降噪 (XD3)</h2>
+                </div>
+                
+                <!-- 選項卡 -->
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="upload" onclick="switchTab('upload')">📤 上傳</button>
+                    <button class="tab-btn" data-tab="discord" onclick="switchTab('discord')">💬 Discord 發送</button>
+                </div>
+                
+                <!-- 上傳選項卡 -->
+                <div id="upload" class="tab-content active">
+                <div id="queueStatus" class="queue-info">連線中...</div>
+                
+                <input type="password" id="keyInput" placeholder="請輸入密碼">
+                <input type="file" id="fileInput" accept=".ARW,.DNG" multiple>
+                
+                <div id="pContainer" class="progress-container">
+                    <div id="pBar" class="progress-bar">0%</div>
+                </div>
+                
+                <div class="btn-group">
+                    <button id="uploadBtn" onclick="doUpload()">開始批次上傳</button>
+                    <button class="btn-secondary" onclick="location.reload()">🔄 重新整理</button>
+                    <button class="btn-secondary" onclick="reindex()">📡 重新監測</button>
+                </div>
+                <div id="status"></div>
+                <div id="verifyResult" class="verify-result">
+                    <strong>驗證結果：</strong>
+                    <div id="verifyDetails"></div>
+                </div>
+                </div>  <!-- 關閉 upload 選項卡 -->
+                
+                <!-- Discord 發送選項卡 -->
+                <div id="discord" class="tab-content">
+                    <div class="discord-form">
+                        <h3>📤 發送到 Discord</h3>
+                        
+                        <input type="password" id="discordPassword" placeholder="請輸入 Discord 密碼">
+                        
+                        <label>📁 資料來源：</label>
+                        <select id="discordSource" onchange="onDiscordSourceChange()">
+                            <option value="xd3">XD3 夾</option>
+                            <option value="avif">AVIF 夾</option>
+                        </select>
+                        <select id="discordChannel">
+                            <option>載入中...</option>
+                        </select>
+                        
+                        <label>📅 選擇年月：</label>
+                        <select id="yearMonthSelect" onchange="loadDiscordFolders()">
+                            <option>載入中...</option>
+                        </select>
+
+                        <label>📂 選擇 XD3 資料夾：</label>
+                        <div class="btn-group" style="margin-bottom: 8px;">
+                            <select id="folderSelect" style="min-width: 220px;">
+                                <option>請先選擇年月</option>
+                            </select>
+                            <button id="loadFolderBtn" class="btn-secondary" onclick="loadFolderFiles()">📂 載入資料夾</button>
+                        </div>
+                        <div id="folderStatus" style="margin-bottom: 10px; color: #666; font-size: 14px;">請先選擇年月後再選擇資料夾</div>
+                        
+                        <label>💬 自訂訊息（選填）：</label>
+                        <textarea id="discordMessage" placeholder="輸入要發送的訊息..."></textarea>
+                        
+                        <div class="gallery" id="discordGallery" style="max-height: 400px; overflow-y: auto;">
+                            <p style="text-align: center; color: #999;">選擇資料夾以查看照片</p>
+                        </div>
+                        
+                        <button onclick="sendToDiscord()">🚀 發送選中的照片到 Discord</button>
+                        <div id="discordStatus" style="margin-top: 10px; text-align: center; color: #666;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>📚 四大類別</h3>
+            </div>
+            <div id="categoriesContainer"></div>
+
+        </div>
+
+        <!-- 資料夾列表視圖（獨立於 mainView） -->
+        <div class="card archives" style="display: none;" id="archivedView">
+            <button class="btn-back" onclick="backToMain()">← 回到主頁</button>
+            <h3 id="categoryTitle">原始檔案資料夾</h3>
+            <div id="archivesList" class="archive-grid">
+                <p style="text-align: center; color: #999;">載入中...</p>
+            </div>
+        </div>
+
+        <!-- 資料夾視圖 -->
+        <div id="archiveView" class="view-toggle">
+            <div class="card">
+                <button class="btn-back" onclick="backToFolders()">← 返回資料夾</button>
+                <h3 id="archiveTitle">圖片列表</h3>
+                <div class="gallery" id="archiveGallery">
+                    <p style="text-align: center; color: #999;">載入中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全域狀態追蹤
+        let navigationState = {
+            currentCategory: null,
+            currentYearMonth: null
+        };
+
+        // 全域錯誤顯示器（方便調試前端錯誤）
+        (function(){
+            const errDiv = document.createElement('div');
+            errDiv.id = 'jsError';
+            errDiv.style.position = 'fixed';
+            errDiv.style.bottom = '10px';
+            errDiv.style.right = '10px';
+            errDiv.style.maxWidth = '380px';
+            errDiv.style.background = '#fff7f7';
+            errDiv.style.color = '#700';
+            errDiv.style.padding = '8px 10px';
+            errDiv.style.border = '1px solid #f5c6cb';
+            errDiv.style.borderRadius = '6px';
+            errDiv.style.display = 'none';
+            errDiv.style.zIndex = 9999;
+            document.body.appendChild(errDiv);
+
+            window.onerror = function(message, source, lineno, colno, error) {
+                errDiv.style.display = 'block';
+                errDiv.innerText = `${message} @ ${source}:${lineno}`;
+                console.error(message, source, lineno, colno, error);
+            };
+            window.addEventListener('unhandledrejection', function(e){
+                errDiv.style.display = 'block';
+                errDiv.innerText = `UnhandledRejection: ${e.reason}`;
+                console.error('UnhandledRejection', e.reason);
+            });
+        })();
+
+        // 每 3 秒更新一次排隊狀態
+        async function updateStatus() {
+            try {
+                const res = await fetch('/status');
+                const data = await res.json();
+                const queueStatus = document.getElementById('queueStatus');
+                
+                let statusText = '';
+                
+                if (data.waiting && data.batch_total > 0 && data.batch_total < 5) {
+                    // 等待超时中
+                    statusText = `⏳ 已收集 ${data.batch_total} 張，等待更多檔案...`;
+                } else if (data.batch_current > 0 && data.batch_total > 0) {
+                    // 处理中
+                    statusText = `🔥 處理中【${data.batch_current}/${data.batch_total}】${data.current_file}`;
+                } else if (data.qsize > 0) {
+                    // 在队列中等待
+                    statusText = `📦 隊列中還有 ${data.qsize} 張`;
+                } else {
+                    // 空闲
+                    statusText = '🟢 目前無任務';
+                }
+                
+                queueStatus.innerText = statusText;
+            } catch (e) {}
+        }
+        setInterval(updateStatus, 3000);
+
+        // 載入縮略圖資料夾列表 - 顯示 OUTPUT_DIR 中的 _low 資料夾
+        async function loadCategories() {
+            try {
+                const res = await fetch('/categories');
+                const categories = await res.json();
+                
+                const container = document.getElementById('categoriesContainer');
+                
+                const categoryColors = {
+                    'thumb': { icon: '🖼️', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+                    'xd3': { icon: '📦', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+                    'dng': { icon: '🎞️', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+                    'raw': { icon: '📸', bg: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' },
+                    'avif': { icon: '🖼️', bg: 'linear-gradient(135deg, #00c6ff 0%, #0072ff 100%)' }
+                };
+                
+                container.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                        ${Object.entries(categories).map(([key, cat]) => {
+                                const styles = categoryColors[key];
+                                return `
+                                    <a href="/${key}" style="background: ${styles.bg}; border-radius: 10px; padding: 18px; color: white; text-decoration: none; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.3s; display:flex; flex-direction:column; justify-content:space-between; min-height: 180px;" 
+                                         onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+                                        <div>
+                                            <div style="font-size: 40px; margin-bottom: 8px;">${styles.icon}</div>
+                                            <div style="font-size: 20px; font-weight: bold; margin-bottom: 4px;">${cat.name}</div>
+                                            <div style="font-size: 28px; font-weight: bold;">${cat.count}</div>
+                                        </div>
+                                        <div style="display:flex; gap:8px; margin-top:12px; align-items:center;">
+                                            <span style="background: rgba(255,255,255,0.12); padding:8px 12px; font-size:12px; border-radius:8px;">直接進入</span>
+                                            <span style="background: rgba(255,255,255,0.12); padding:8px 12px; font-size:12px; border-radius:8px;">可深度連結</span>
+                                        </div>
+                                    </a>
+                                `;
+                            }).join('')}
+                    </div>
+                `;
+                
+                // 存儲類別數據供後續使用
+                window.categoriesData = categories;
+            } catch (e) {
+                console.error('載入類別失敗:', e);
+                document.getElementById('categoriesContainer').innerHTML = '<p style="text-align: center; color: red;">載入失敗</p>';
+            }
+        }
+        
+        // 查看某個類別，直接導向 category route
+        async function viewCategory(categoryKey) {
+            window.location.href = `/${categoryKey}`;
+        }
+        
+        // 查看某個類別的特定年月，直接導向 category/year route
+        async function viewCategoryYear(categoryKey, yearMonth, yearMonthName) {
+            window.location.href = `/${categoryKey}/${yearMonth}`;
+        }
+        
+        // 查看類別中的某個資料夾，直接導向 category/year/folder route
+        async function viewCategoryFolder(categoryKey, folderId) {
+            let yearMonth = '';
+            if (folderId && folderId.startsWith('ROC')) {
+                yearMonth = folderId.substr(3,5);
+            }
+            window.location.href = `/${categoryKey}/${yearMonth}/${encodeURIComponent(folderId)}`;
+        }
+
+        // 建立新資料夾呼叫後端 API
+        async function createFolder(categoryKey) {
+            const input = document.getElementById('newFolderName');
+            if (!input || !input.value) return alert('請輸入資料夾名稱');
+            const folderName = input.value.trim();
+            try {
+                const res = await fetch('/api/create-folder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category: categoryKey, folder: folderName })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert('資料夾已建立');
+                    // 重新載入該年月的資料夾列表
+                    if (navigationState.currentCategory && navigationState.currentYearMonth) {
+                        viewCategoryYear(navigationState.currentCategory, navigationState.currentYearMonth, '');
+                    } else {
+                        viewCategory(categoryKey);
+                    }
+                } else {
+                    alert('建立失敗：' + (data.message || '未知錯誤'));
+                }
+            } catch (e) {
+                console.error('建立資料夾失敗', e);
+                alert('建立失敗：' + e.message);
+            }
+        }
+        
+        async function loadThumbnails() {
+            // 保持舊函數以供後向兼容，現在直接調用 loadCategories
+            await loadCategories();
+        }
+
+        // 載入原始檔案資料夾列表
+        async function loadArchives() {
+            try {
+                const res = await fetch('/archives');
+                const data = await res.json();
+                const archivesList = document.getElementById('archivesList');
+                if (data.archives.length === 0) {
+                    archivesList.innerHTML = '<p style="text-align: center; color: #999; grid-column: 1/-1;">暫無歸檔資料夾</p>';
+                    return;
+                }
+                archivesList.innerHTML = data.archives.map(archive => 
+                    `<button class="archive-btn" onclick="viewArchive('${archive.date}')">
+                        📅 ${archive.display}<br><small>${archive.count} 張</small>
+                    </button>`
+                ).join('');
+            } catch (e) {
+                console.error('載入資料夾失敗:', e);
+            }
+        }
+
+        // 進入資料夾視圖
+        async function viewArchive(date) {
+            try {
+                const res = await fetch(`/archives/${date}`);
+                const data = await res.json();
+                
+                if (!data.files || data.files.length === 0) {
+                    alert('資料夾為空');
+                    return;
+                }
+
+                // 生成資料夾內容
+                // const archiveGallery = document.getElementById('archiveGallery');
+                // archiveGallery.innerHTML = data.files.map(file => `
+                //     <div class="gallery-item">
+                //         <a href="/origin/${file.date}/${file.name}" target="_blank">
+                //             <img src="/results/${file.thumb_path}" loading="lazy" onerror="this.src='/origin/${file.date}/${file.name}'">
+                //         </a>
+                //         <div class="gallery-info">
+                //             <div class="name" title="${file.name}">${file.name}</div>
+                //             <div class="size">${file.size}</div>
+                //             <div class="gallery-dl">
+                //                 <a href="/origin/${file.date}/${file.name}" download>⬇️ 下載</a>
+                //             </div>
+                //         </div>
+                //     </div>
+                // `).join('');
+                // 2. 生成歷史封存資料夾內容 (archiveGallery)
+                const archiveGallery = document.getElementById('archiveGallery');
+                archiveGallery.innerHTML = data.files.map(file => {
+                    // 對日期和檔名分別進行標準 URL 編碼，組合出安全的直連網址
+                    const encodedDate = encodeURIComponent(file.date);
+                    const encodedName = encodeURIComponent(file.name);
+                    const safeUrl = `/origin/${encodedDate}/${encodedName}`;
+                    
+                    return `
+                        <div class="gallery-item">
+                            <a href="${safeUrl}" target="_blank">
+                                <img src="/results/${file.thumb_path}" loading="lazy" onerror="this.src='${safeUrl}'">
+                            </a>
+                            <div class="gallery-info">
+                                <div class="name" title="${file.name}">${file.name}</div>
+                                <div class="size">${file.size}</div>
+                                <div class="gallery-dl">
+                                    <a href="${safeUrl}" download>⬇️ 下載</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // 切換視圖
+                document.getElementById('mainView').style.display = 'none';
+                document.getElementById('archiveView').classList.remove('view-toggle');
+                document.getElementById('archiveTitle').innerText = `📅 ${date} 原始檔案`;
+            } catch (e) {
+                console.error('載入資料夾內容失敗:', e);
+                alert('無法載入資料夾');
+            }
+        }
+
+        // 返回主頁面
+        function backToMain() {
+            document.getElementById('mainView').style.display = 'block';
+            document.getElementById('archiveView').classList.add('view-toggle');
+        }
+
+        // 返回資料夾列表（從圖片頁面返回）
+        function backToFolders() {
+            document.getElementById('archiveView').classList.add('view-toggle');
+            document.getElementById('mainView').style.display = 'none';
+            document.getElementById('archivedView').style.display = 'block';
+            
+            // 重新加載資料夾列表以確保最新狀態
+            if (navigationState.currentCategory && navigationState.currentYearMonth) {
+                viewCategoryYear(navigationState.currentCategory, navigationState.currentYearMonth, "");
+            } else if (navigationState.currentCategory) {
+                viewCategory(navigationState.currentCategory);
+            }
+        }
+
+        async function reindex() {
+            try {
+                document.getElementById('uploadBtn').disabled = true;
+                const statusEl = document.getElementById('status');
+                statusEl.innerText = '⏳ 正在重新掃描並驗證...';
+                statusEl.style.color = '#666';
+                
+                // 觸發重新掃描
+                await fetch('/reindex');
+                
+                // 等待2秒讓文件系統更新
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // 驗證完整性
+                const verifyRes = await fetch('/verify');
+                const verifyData = await verifyRes.json();
+                
+                // 計算原始檔案總數
+                const totalArchives = Object.values(verifyData.archive_details).reduce((sum, v) => sum + v.count, 0);
+                
+                // 顯示驗證結果面板
+                const verifyResult = document.getElementById('verifyResult');
+                verifyResult.style.display = 'block';
+
+                // 統計各日期的檔案數
+                const detailsByDate = Object.entries(verifyData.archive_details || {})
+                    .map(([date, count]) => `${date}: ${count} 張`)
+                    .join('<br>');
+
+                // 未處理檔案列表
+                const unprocessedList = verifyData.unprocessed && verifyData.unprocessed.length > 0 
+                    ? `<div style="margin-top: 8px; color: #dc3545;"><strong>未處理檔案 (已重新加入隊列)：</strong><br>${verifyData.unprocessed.join('<br>')}</div>`
+                    : '';
+
+                document.getElementById('verifyDetails').innerHTML = `
+                    <div>已處理 RAW 檔案: <strong>${verifyData.raw_processed}</strong> 個</div>
+                    <div style="margin: 8px 0; padding: 8px; background: white; border-radius: 4px; font-size: 11px;">
+                        <div style="font-weight: bold; margin-bottom: 5px;">歸檔詳情：</div>
+                        ${detailsByDate || '暫無資料'}
+                    </div>
+                    ${unprocessedList}
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #ccc;">
+                        ${verifyData.message}
+                    </div>
+                `;
+                
+                // 更新狀態
+                statusEl.innerText = verifyData.message;
+                if (verifyData.status === 'mismatch') {
+                    statusEl.style.color = '#dc3545';
+                    verifyResult.style.background = '#f8d7da';
+                } else if (verifyData.status === 'ok') {
+                    statusEl.style.color = '#28a745';
+                    verifyResult.style.background = '#d4edda';
+                } else {
+                    statusEl.style.color = '#dc3545';
+                    verifyResult.style.background = '#f8d7da';
+                }
+                
+                // 重新載入所有內容
+                setTimeout(() => {
+                    loadThumbnails();
+                    loadArchives();
+                }, 1000);
+                
+            } catch (e) {
+                console.error('重新監測失敗:', e);
+                document.getElementById('status').innerText = '❌ 重新監測失敗';
+                document.getElementById('status').style.color = '#dc3545';
+            } finally {
+                document.getElementById('uploadBtn').disabled = false;
+            }
+        }
+
+        // 頁面載入時初始化
+        loadThumbnails();
+        loadArchives();
+        updateStatus();
+        
+        // 每 5 秒自動更新資料夾列表
+        setInterval(loadArchives, 5000);
+
+        function doUpload() {
+            const input = document.getElementById('fileInput');
+            const key = document.getElementById('keyInput').value;
+            const pBar = document.getElementById('pBar');
+            const status = document.getElementById('status');
+
+            // 🔒 輸入驗證
+            if (input.files.length === 0 || !key) return alert('請檢查檔案或密碼');
+            
+            // 🔒 檔案數量驗證
+            if (input.files.length > 100) return alert('❌ 一次最多上傳 100 個檔案');
+            
+            // 🔒 檔案格式驗證
+            const allowedFormats = ['.arw', '.dng'];
+            for (const f of input.files) {
+                const ext = f.name.substring(f.name.lastIndexOf('.')).toLowerCase();
+                if (!allowedFormats.includes(ext)) {
+                    return alert(`❌ 不支援的格式: ${f.name}`);
+                }
+            }
+
+            const formData = new FormData();
+            for (const f of input.files) formData.append('files', f);
+
+            document.getElementById('pContainer').style.display = 'block';
+            document.getElementById('uploadBtn').disabled = true;
+
+            const xhr = new XMLHttpRequest();
+            xhr.upload.addEventListener('progress', (e) => {
+                const percent = Math.round((e.loaded / e.total) * 100);
+                pBar.style.width = percent + '%';
+                pBar.innerText = percent + '%';
+            });
+
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    document.getElementById('uploadBtn').disabled = false;
+                    try {
+                        const res = JSON.parse(xhr.responseText);
+                        if (res.status === 'success') {
+                            status.innerText = `✅ 上傳完成，正在排隊處理。`;
+                            status.style.color = '#28a745';
+                            input.value = '';
+                            pBar.style.width = '0%';
+                            pBar.innerText = '0%';
+                            setTimeout(() => {
+                                document.getElementById('pContainer').style.display = 'none';
+                                status.innerText = '';
+                            }, 2000);
+                        } else {
+                            status.innerText = `❌ ${res.message || '上傳失敗'}`;
+                            status.style.color = '#dc3545';
+                        }
+                    } catch (e) {
+                        status.innerText = '❌ 上傳出錯';
+                        status.style.color = '#dc3545';
+                    }
+                }
+            };
+
+            xhr.onerror = function() {
+                status.innerText = '❌ 網路連線錯誤';
+                status.style.color = '#dc3545';
+                document.getElementById('uploadBtn').disabled = false;
+            };
+
+            xhr.open('POST', `/upload?key=${encodeURIComponent(key)}`, true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.send(formData);
+        }
+
+        // ==================== Discord 功能 ====================
+        function switchTab(tabName) {
+            // 隱藏所有選項卡
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            // 顯示選定的選項卡
+            const tabEl = document.getElementById(tabName);
+            if (tabEl) tabEl.classList.add('active');
+
+            // 將對應的按鈕標為 active（使用 data-tab 屬性）
+            const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+            if (btn) btn.classList.add('active');
+
+            // 如果是 Discord 選項卡，載入資料
+            if (tabName === 'discord') {
+                loadDiscordChannels();
+                loadDiscordYears();
+            }
+        }
+
+        function onDiscordSourceChange() {
+            loadDiscordChannels();
+            loadDiscordYears();
+            document.getElementById('folderSelect').innerHTML = '<option value="">請先選擇年月</option>';
+        }
+
+        async function loadDiscordChannels() {
+            try {
+                const src = document.getElementById('discordSource') ? document.getElementById('discordSource').value : 'xd3';
+                const res = await fetch('/discord-channels');
+                const data = await res.json();
+                const select = document.getElementById('discordChannel');
+                let channels = data.channels || [];
+                if (src === 'avif') {
+                    channels = channels.filter(c => c.startsWith('飛'));
+                } else {
+                    channels = channels.filter(c => !c.startsWith('飛'));
+                }
+                if (!channels.length) channels = ['無可用頻道'];
+                select.innerHTML = channels.map(ch => `<option value="${ch}">${ch}</option>`).join('');
+            } catch (e) {
+                console.error('載入頻道失敗:', e);
+            }
+        }
+
+        async function loadDiscordYears() {
+            try {
+                const src = document.getElementById('discordSource') ? document.getElementById('discordSource').value : 'xd3';
+                const res = await fetch(`/api/category-years/${encodeURIComponent(src)}`);
+                const data = await res.json();
+                const select = document.getElementById('yearMonthSelect');
+                const folderSelect = document.getElementById('folderSelect');
+                if (!data.years || data.years.length === 0) {
+                    select.innerHTML = '<option value="">無可用年月</option>';
+                    folderSelect.innerHTML = '<option value="">請先選擇年月</option>';
+                    return;
+                }
+                select.innerHTML = data.years.map(item => `<option value="${item.id}">${item.name}</option>`).join('');
+                folderSelect.innerHTML = '<option value="">請先選擇資料夾</option>';
+                await loadDiscordFolders();
+            } catch (e) {
+                console.error('載入年月失敗:', e);
+            }
+        }
+
+        async function loadDiscordFolders() {
+            const yearMonth = document.getElementById('yearMonthSelect').value;
+            const select = document.getElementById('folderSelect');
+            const statusEl = document.getElementById('folderStatus');
+            if (!yearMonth) {
+                select.innerHTML = '<option value="">請先選擇年月</option>';
+                statusEl.innerText = '請先選擇年月後再選擇資料夾';
+                statusEl.style.color = '#666';
+                return;
+            }
+
+            try {
+                select.innerHTML = '<option>載入中...</option>';
+                const src = document.getElementById('discordSource') ? document.getElementById('discordSource').value : 'xd3';
+                const res = await fetch(`/api/category-folders/${encodeURIComponent(src)}/${yearMonth}`);
+                const data = await res.json();
+                if (!data.folders || data.folders.length === 0) {
+                    select.innerHTML = '<option value="">此年月沒有資料夾</option>';
+                    statusEl.innerText = '此年月下沒有可顯示的資料夾';
+                    statusEl.style.color = '#999';
+                    return;
+                }
+                select.innerHTML = data.folders.map(folder => `<option value="${folder.id}">${folder.name} (${folder.count} 張)</option>`).join('');
+                statusEl.innerText = `已載入 ${data.folders.length} 個資料夾`; 
+                statusEl.style.color = '#28a745';
+            } catch (e) {
+                console.error('載入資料夾失敗:', e);
+                select.innerHTML = '<option value="">載入失敗</option>';
+                statusEl.innerText = '❌ 載入資料夾失敗';
+                statusEl.style.color = '#dc3545';
+            }
+        }
+
+        async function loadFolderFiles() {
+            const folderId = document.getElementById('folderSelect').value;
+            const gallery = document.getElementById('discordGallery');
+            const statusEl = document.getElementById('folderStatus');
+            const button = document.getElementById('loadFolderBtn');
+            if (!folderId || folderId === '載入中...') {
+                gallery.innerHTML = '<p style="text-align: center; color: #999; grid-column: 1/-1;">請先選擇資料夾</p>';
+                statusEl.innerText = '請先選擇資料夾後載入照片';
+                statusEl.style.color = '#666';
+                return;
+            }
+
+            if (button) button.disabled = true;
+            statusEl.innerText = '⏳ 載入中...';
+            statusEl.style.color = '#666';
+            gallery.innerHTML = '<p style="text-align: center; color: #999; grid-column: 1/-1;">載入中...</p>';
+            
+            try {
+                const src = document.getElementById('discordSource') ? document.getElementById('discordSource').value : 'xd3';
+                const res = await fetch(`/api/folder/${folderId}?category=${encodeURIComponent(src)}`);
+                const data = await res.json();
+                
+                if (!data.files || data.files.length === 0) {
+                    gallery.innerHTML = '<p style="text-align: center; color: #999; grid-column: 1/-1;">此資料夾為空</p>';
+                    statusEl.innerText = '此資料夾沒有可顯示的照片';
+                    statusEl.style.color = '#999';
+                    return;
+                }
+                
+                const thumbRoots = { xd3: '/results', avif: '/results', raw: '/unmodified', dng: '/dng' };
+                const originRoots = { xd3: '/origin', avif: '/avif', raw: '/unmodified', dng: '/dng' };
+                const thumbRoot = thumbRoots[src] || '/results';
+                const originRoot = originRoots[src] || '/origin';
+
+                gallery.innerHTML = data.files.map(file => {
+                    const encodedRelPath = file.rel_path.split('/').map(p => encodeURIComponent(p)).join('/');
+                    const safeOriginUrl = `${originRoot}/${encodedRelPath}`;
+                    const encodedThumbPath = file.thumb_path.split('/').map(p => encodeURIComponent(p)).join('/');
+                    const thumbSrc = `${thumbRoot}/${encodedThumbPath}`;
+
+                    return `
+                        <div class="gallery-item" onclick="toggleCardSelection(this)">
+                            <label class="checkbox-label" onclick="event.stopPropagation()">
+                                <input type="checkbox" class="discord-file-select" value="${file.rel_path}" onchange="syncCheckboxCard(this)" onclick="event.stopPropagation()">
+                            </label>
+                            <div class="thumb-frame">
+                                <img src="${thumbSrc}" loading="lazy" alt="${file.name}">
+                            </div>
+                            <div class="gallery-info">
+                                <div class="name">${file.name}</div>
+                                <a class="view-btn" href="${safeOriginUrl}" target="_blank" onclick="event.stopPropagation()">看原圖</a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                statusEl.innerText = `✅ 已載入 ${data.files.length} 張照片`;
+                statusEl.style.color = '#28a745';
+            } catch (e) {
+                console.error('載入資料夾檔案失敗:', e);
+                gallery.innerHTML = '<p style="text-align: center; color: #999; grid-column: 1/-1;">載入失敗</p>';
+                statusEl.innerText = '❌ 載入失敗，請稍後再試';
+                statusEl.style.color = '#dc3545';
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        function toggleCardSelection(card) {
+            const checkbox = card.querySelector('.discord-file-select');
+            if (!checkbox) return;
+            checkbox.checked = !checkbox.checked;
+            card.classList.toggle('selected', checkbox.checked);
+            checkDiscordLimit(checkbox);
+        }
+
+        function syncCheckboxCard(checkbox) {
+            const card = checkbox.closest('.gallery-item');
+            if (card) {
+                card.classList.toggle('selected', checkbox.checked);
+            }
+            checkDiscordLimit(checkbox);
+        }
+
+        function checkDiscordLimit(checkbox) {
+            const checkboxes = document.querySelectorAll('.discord-file-select:checked');
+            if (checkboxes.length > 10) {
+                alert('一次最多只能選擇 10 張照片！');
+                checkbox.checked = false;
+                checkbox.closest('.gallery-item')?.classList.remove('selected');
+            }
+        }
+
+        function viewOriginal(origPath) {
+            // 在新視窗打開原圖
+            window.open(`/origin/${origPath}`, '_blank');
+        }
+
+        async function sendToDiscord() {
+            const password = document.getElementById('discordPassword').value;
+            const channel = document.getElementById('discordChannel').value;
+            const message = document.getElementById('discordMessage').value;
+            const files = Array.from(document.querySelectorAll('.discord-file-select:checked'))
+                .map(cb => cb.value)
+                .join(',');
+            
+            if (!password) {
+                alert('請輸入 Discord 密碼');
+                return;
+            }
+            
+            if (!files) {
+                alert('請至少選擇一張照片');
+                return;
+            }
+            
+            const src = document.getElementById('discordSource') ? document.getElementById('discordSource').value : 'xd3';
+            const formData = new FormData();
+            formData.append('password', password);
+            formData.append('channel', channel);
+            formData.append('message', message);
+            formData.append('category', src);
+            formData.append('files', files);
+            
+            const statusEl = document.getElementById('discordStatus');
+            statusEl.innerText = '⏳ 發送中...';
+            statusEl.style.color = '#666';
+            
+            try {
+                const res = await fetch('/send-discord', { method: 'POST', body: formData });
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    statusEl.innerText = '✅ ' + data.message;
+                    statusEl.style.color = '#28a745';
+                    document.querySelectorAll('.discord-file-select').forEach(cb => cb.checked = false);
+                } else {
+                    statusEl.innerText = '❌ ' + data.message;
+                    statusEl.style.color = '#dc3545';
+                }
+            } catch (e) {
+                statusEl.innerText = '❌ 發送失敗：' + e.message;
+                statusEl.style.color = '#dc3545';
+            }
+        }
+    </script>
+</body>
+</html>

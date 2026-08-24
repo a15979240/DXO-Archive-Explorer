@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <title>{{ display_name }}</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1d2e; padding: 0; margin: 0; color: #e0e0e0; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 18px; }
+        .hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .hero h2 { margin: 0; font-size: 26px; color: #ffffff; }
+        .hero .meta { color: #a0a0a0; font-size: 14px; margin-top: 4px; }
+        .btn-back { display: inline-flex; align-items: center; padding: 10px 16px; background: #0d6efd; color: white; border-radius: 12px; text-decoration: none; transition: transform .2s, background .2s; font-size: 12px; }
+        .btn-back:hover { background: #0b5ed7; transform: translateY(-1px); }
+        .explorer-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        .pane { background: #242836; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.3); padding: 18px; min-height: 540px; display: flex; flex-direction: column; }
+        .btn-back { display: inline-flex; align-items: center; padding: 10px 16px; background: #0d6efd; color: white; border-radius: 12px; text-decoration: none; transition: transform .2s, background .2s; border: none; cursor: pointer; font-size: 12px; }
+        .btn-back:hover { background: #0b5ed7; transform: translateY(-1px); }
+        .pane-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+        .pane-header h3 { margin: 0; font-size: 18px; color: #ffffff; }
+        .list-panel { flex: 1; overflow-y: auto; padding-right: 4px; }
+        .item-btn { width: 100%; margin-bottom: 10px; padding: 14px 16px; text-align: left; border: 1px solid #3a3f50; border-radius: 14px; background: #2d3142; color: #e0e0e0; cursor: pointer; transition: all 0.2s ease; }
+        .item-btn:hover { transform: translateY(-1px); border-color: #0d6efd; background: #34394d; }
+        .item-btn.active { background: linear-gradient(135deg, #0d6efd 0%, #3b82f6 100%); color: white; border-color: #0d6efd; }
+        .folder-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .folder-actions input { flex: 1; min-width: 180px; padding: 12px 14px; border-radius: 12px; border: 1px solid #3a3f50; background: #2d3142; color: #e0e0e0; }
+        .folder-actions input::placeholder { color: #808080; }
+        .folder-actions button { padding: 12px 16px; border-radius: 12px; border: none; background: #198754; color: white; cursor: pointer; transition: background .2s; }
+        .folder-actions button:hover { background: #146c43; }
+        .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; }
+        .gallery-item { border-radius: 16px; overflow: hidden; border: 1px solid #3a3f50; background: #2d3142; display: grid; grid-template-rows: 200px 1fr; }
+        .gallery-item .thumb-frame { width: 100%; background: #1a1d2e; display: flex; align-items: center; justify-content: center; overflow: hidden; min-height: 180px; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .gallery-info { padding: 8px; display: grid; gap: 4px; }
+        .gallery-info .file-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .gallery-info .name { font-size: 12px; font-weight: 700; word-break: break-all; color: #e0e0e0; flex: 1; }
+        .gallery-info .meta-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; font-size: 8px; color: #c9d2e4; }
+        .gallery-info .meta-item { display: flex; flex-direction: column; gap: 0px; padding: 3px 4px; background: rgba(255,255,255,0.05); border-radius: 4px; }
+        .gallery-info .meta-item span { color: #9fb0c9; font-size: 7px; }
+        .gallery-info .meta-item strong { color: #ffffff; text-align: left; font-size: 8px; word-break: break-word; }
+        .gallery-info a { display: inline-flex; justify-content: center; align-items: center; padding: 8px 10px; background: #0d6efd; color: white; border-radius: 10px; text-decoration: none; font-size: 12px; white-space: nowrap; }
+        .gallery-info a:hover { background: #0b5ed7; }
+        .empty-state { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; color: #808080; padding: 32px 12px; font-size: 15px; }
+        .meta { color: #a0a0a0; font-size: 14px; margin-top: 4px; }
+        @media (max-width: 1400px) { .gallery { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 1200px) { .gallery { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 860px) { .gallery { grid-template-columns: repeat(2, 1fr); } .pane { min-height: auto; } }
+        @media (max-width: 600px) { .gallery { grid-template-columns: repeat(2, 1fr); gap: 4px; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <div>
+                <a class="btn-back" href="/">← 返回首頁</a>
+            </div>
+            <div>
+                <h2>📂 {{ display_name }} Explorer</h2>
+                <div class="meta">支援深層連結與即時新資料夾同步。</div>
+            </div>
+        </div>
+
+        <div class="explorer-grid">
+            <section class="pane">
+                <div class="pane-header">
+                    <div>
+                        <h3 id="stepTitle">1. 選擇年月</h3>
+                        <div class="meta">每一層都會獨立顯示，點選後會進入下一層，支援直接深層連結。</div>
+                    </div>
+                    <button id="backBtn" class="btn-back" onclick="goBack()" style="display:none;">← 上一層</button>
+                </div>
+                <div class="folder-actions" id="folderActions" style="display:none;">
+                    <input id="newFolderName" placeholder="ROC1150704 或 ROC1150629_test" autocomplete="off">
+                    <button onclick="createFolder(categoryKey)">建立資料夾</button>
+                </div>
+                <div id="yearList" class="list-panel">
+                    <div class="empty-state">載入中...</div>
+                </div>
+                <div id="folderList" class="list-panel" style="display:none;">
+                    <div class="empty-state">請先選擇年月。</div>
+                </div>
+                <div id="archiveGallery" class="gallery" style="display:none;">
+                    <div class="empty-state" style="grid-column: 1/-1;">目前尚未載入任何資料夾。</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const categoryKey = '{{ category }}';
+        let initialYearMonth = '{{ year_month if year_month else "" }}';
+        let initialFolderId = '{{ folder_id if folder_id else "" }}';
+        let navigationState = { currentCategory: categoryKey, currentYearMonth: '', currentFolder: '' };
+        let folderSSE = null;
+
+        function normalizeFolderId(folderId) {
+            if (!folderId) return '';
+            return folderId.startsWith('ROC') ? folderId : `ROC${folderId}`;
+        }
+
+        function getYearMonthName(yearMonth) {
+            if (!yearMonth || yearMonth.length !== 5) return yearMonth;
+            return `民國 ${yearMonth.slice(0,3)}年 ${yearMonth.slice(3)}月`;
+        }
+
+        function setActiveButton(containerId, folderId) {
+            document.querySelectorAll(`#${containerId} .item-btn`).forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.folderId === folderId);
+            });
+        }
+
+        function showStep(step) {
+            const yearList = document.getElementById('yearList');
+            const folderList = document.getElementById('folderList');
+            const archiveGallery = document.getElementById('archiveGallery');
+            const folderActions = document.getElementById('folderActions');
+            const backBtn = document.getElementById('backBtn');
+            const stepTitle = document.getElementById('stepTitle');
+
+            yearList.style.display = step === 'year' ? 'block' : 'none';
+            folderList.style.display = step === 'folder' ? 'block' : 'none';
+            archiveGallery.style.display = step === 'file' ? 'grid' : 'none';
+            folderActions.style.display = step === 'folder' ? 'flex' : 'none';
+
+            if (step === 'year') {
+                stepTitle.innerText = '1. 選擇年月';
+                backBtn.style.display = 'none';
+            } else if (step === 'folder') {
+                stepTitle.innerText = `2. ${getYearMonthName(navigationState.currentYearMonth)} 的資料夾`;
+                backBtn.style.display = 'inline-flex';
+            } else {
+                stepTitle.innerText = `3. ${navigationState.currentFolder || '檔案'} 的內容`;
+                backBtn.style.display = 'inline-flex';
+            }
+        }
+
+        function updateUrl(mode = 'replace') {
+            let newUrl = `/${categoryKey}`;
+            if (navigationState.currentYearMonth) newUrl += `/${navigationState.currentYearMonth}`;
+            if (navigationState.currentFolder) newUrl += `/${encodeURIComponent(navigationState.currentFolder)}`;
+            try {
+                if (mode === 'push') window.history.pushState({category: categoryKey, ym: navigationState.currentYearMonth, folder: navigationState.currentFolder}, '', newUrl);
+                else window.history.replaceState({category: categoryKey, ym: navigationState.currentYearMonth, folder: navigationState.currentFolder}, '', newUrl);
+            } catch (e) {
+                // 兼容性保護
+                console.warn('history api error', e);
+            }
+        }
+
+        function parseLocationPath() {
+            const parts = window.location.pathname.split('/').filter(Boolean);
+            // expected: [category, yearMonth?, folder?]
+            if (parts.length === 0) return {category: categoryKey, ym: '', folder: ''};
+            const cat = parts[0];
+            const ym = parts[1] || '';
+            const folder = parts[2] || '';
+            return {category: cat, ym, folder: decodeURIComponent(folder)};
+        }
+
+        window.addEventListener('popstate', async (evt) => {
+            const loc = parseLocationPath();
+            if (loc.category !== categoryKey) return; // 不處理不同分類的回退
+            stopFolderSSE();
+            navigationState.currentYearMonth = loc.ym || '';
+            navigationState.currentFolder = loc.folder ? decodeURIComponent(loc.folder) : '';
+            if (navigationState.currentFolder) {
+                // 首先載入資料夾列表以獲得簡化 ID 的映射
+                if (navigationState.currentYearMonth) {
+                    const res = await fetch(`/api/category-folders/${categoryKey}/${navigationState.currentYearMonth}`);
+                    const json = await res.json();
+                    if (json.folders) {
+                        const folderData = json.folders.find(f => f.path === navigationState.currentFolder);
+                        if (folderData) {
+                            navigationState.currentFolderId = folderData.id;
+                            await loadFolderFiles(navigationState.currentFolder, navigationState.currentFolderId);
+                        }
+                    }
+                } else {
+                    // 沒有年月信息，直接使用路徑
+                    await loadFolderFiles(navigationState.currentFolder);
+                }
+            } else if (navigationState.currentYearMonth) {
+                await loadCategoryFolders(navigationState.currentYearMonth);
+                startFolderSSE(categoryKey, navigationState.currentYearMonth);
+            } else {
+                await loadCategoryYears();
+            }
+        });
+
+        async function loadCategoryYears() {
+            const yearList = document.getElementById('yearList');
+            yearList.innerHTML = '<div class="empty-state">載入中...</div>';
+            showStep('year');
+            try {
+                const res = await fetch(`/api/category-years/${categoryKey}`);
+                const json = await res.json();
+                if (json.error || !json.years || json.years.length === 0) {
+                    yearList.innerHTML = '<div class="empty-state">尚無可用年月</div>';
+                    return;
+                }
+                yearList.innerHTML = json.years.map(year => {
+                    return `<button type="button" class="item-btn" data-folder-id="${year.id}" onclick="selectYearMonth('${year.id}')">📅 ${year.name}</button>`;
+                }).join('');
+                if (initialYearMonth) {
+                    await selectYearMonth(initialYearMonth);
+                    initialYearMonth = '';
+                }
+            } catch (e) {
+                console.error(e);
+                yearList.innerHTML = '<div class="empty-state">載入失敗</div>';
+            }
+        }
+
+        async function loadCategoryFolders(yearMonth) {
+            const folderList = document.getElementById('folderList');
+            folderList.innerHTML = '<div class="empty-state">載入中...</div>';
+            showStep('folder');
+            try {
+                const res = await fetch(`/api/category-folders/${categoryKey}/${yearMonth}`);
+                const json = await res.json();
+                if (json.error || !json.folders) {
+                    folderList.innerHTML = '<div class="empty-state">此月份無資料</div>';
+                    return;
+                }
+                if (json.folders.length === 0) {
+                    folderList.innerHTML = '<div class="empty-state">此月份尚無資料夾</div>';
+                    return;
+                }
+                folderList.innerHTML = json.folders.map(folder => `
+                    <button type="button" class="item-btn" data-folder-id="${folder.path}" onclick="selectFolder('${folder.path}', '${folder.id}')">
+                        📁 ${folder.name}<br><small>${folder.count} 張</small>
+                    </button>
+                `).join('');
+                if (initialFolderId) {
+                    // 在資料夾列表中尋找對應的簡化 ID
+                    const folderData = json.folders.find(f => f.path === initialFolderId);
+                    if (folderData) {
+                        await selectFolder(folderData.path, folderData.id);
+                    } else {
+                        await selectFolder(initialFolderId);
+                    }
+                    initialFolderId = '';
+                }
+            } catch (e) {
+                console.error(e);
+                folderList.innerHTML = '<div class="empty-state">載入失敗</div>';
+            }
+        }
+
+        let lastLoadedFiles = [];
+        let lastFolderId = '';  // 儲存簡化 ID 用於 Discord 發送
+
+        async function loadFolderFiles(folderPath, folderId) {
+            const archiveGallery = document.getElementById('archiveGallery');
+            archiveGallery.innerHTML = '<div class="empty-state">載入中...</div>';
+            showStep('file');
+            try {
+                // 使用完整 ROC 路徑調用 API
+                lastFolderId = folderId || folderPath;
+                const res = await fetch(`/category-files/${categoryKey}/${encodeURIComponent(folderPath)}`);
+                const json = await res.json();
+                if (json.error) {
+                    archiveGallery.innerHTML = `<div class="empty-state">${json.error}</div>`;
+                    return;
+                }
+                if (!json.files || json.files.length === 0) {
+                    archiveGallery.innerHTML = '<div class="empty-state">此資料夾內沒有可顯示的檔案。</div>';
+                    lastLoadedFiles = [];
+                    return;
+                }
+                lastLoadedFiles = json.files.map(f => `${categoryKey}|${f.rel_path}`);
+                archiveGallery.innerHTML = json.files.map(file => {
+                    const meta = file.metadata || {};
+                    const shutter = meta.shutter || '-';
+                    const aperture = meta.aperture || '-';
+                    const iso = meta.iso || '-';
+                    const size = meta.size || '-';
+                    if (categoryKey === 'dng') {
+                        return `
+                            <div class="gallery-item">
+                                <div class="gallery-info">
+                                    <div class="name">${file.name}</div>
+                                    <div class="meta-list">
+                                        <div class="meta-item"><span>容量</span><strong>${size}</strong></div>
+                                    </div>
+                                    <a href="${file.url}" target="_blank">下載 DNG</a>
+                                </div>
+                            </div>`;
+                    }
+                    return `
+                        <div class="gallery-item">
+                            <div class="thumb-frame">
+                                <a href="${file.url}" target="_blank">
+                                    <img src="${file.thumb_url || file.url}" loading="lazy" alt="${file.name}" onerror="this.style.display='none';">
+                                </a>
+                            </div>
+                            <div class="gallery-info">
+                                <div class="file-row">
+                                    <div class="name" title="${file.name}">${file.name}</div>
+                                </div>
+                                <div class="meta-list">
+                                    <div class="meta-item"><span>快門</span><strong>${shutter}</strong></div>
+                                    <div class="meta-item"><span>光圈</span><strong>${aperture}</strong></div>
+                                    <div class="meta-item"><span>ISO</span><strong>${iso}</strong></div>
+                                    <div class="meta-item"><span>35mm焦距</span><strong>${meta.focal35 || '-'}</strong></div>
+                                    <div class="meta-item"><span>拍攝</span><strong>${meta.capture_datetime || '-'}</strong></div>
+                                    <div class="meta-item"><span>容量</span><strong>${size}</strong></div>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+                archiveGallery.innerHTML = `<div class="empty-state">載入失敗：${e.message}</div>`;
+            }
+        }
+
+        async function fetchDiscordChannels() {
+            try {
+                const res = await fetch('/discord-channels');
+                const json = await res.json();
+                const sel = document.getElementById('discordChannel');
+                sel.innerHTML = json.channels.map(c => `<option value="${c}">${c}</option>`).join('');
+            } catch (e) {
+                console.warn('fetch discord channels failed', e);
+            }
+        }
+
+        async function sendFolderToDiscord() {
+            if (!navigationState.currentFolder) return alert('請先選擇資料夾');
+            if (!lastLoadedFiles || lastLoadedFiles.length === 0) return alert('此資料夾沒有可發送的檔案');
+            const channel = document.getElementById('discordChannel').value;
+            const password = document.getElementById('discordPassword').value || prompt('請輸入 Discord 密碼');
+            if (!password) return alert('需要 Discord 密碼');
+            const message = document.getElementById('discordMessage').value || '';
+            try {
+                const form = new FormData();
+                form.append('password', password);
+                form.append('channel', channel);
+                form.append('message', message);
+                form.append('category', categoryKey);
+                form.append('folder_id', navigationState.currentFolder || '');
+                form.append('files', lastLoadedFiles.join(','));
+                const res = await fetch('/send-discord', { method: 'POST', body: form });
+                const json = await res.json();
+                if (json.status === 'success') alert(json.message || '發送成功');
+                else alert('發送失敗：' + (json.message || '未知錯誤'));
+            } catch (e) {
+                console.error(e);
+                alert('發送失敗：' + e.message);
+            }
+        }
+
+        async function selectYearMonth(yearMonth) {
+            if (!yearMonth) return;
+            stopFolderSSE();
+            navigationState.currentYearMonth = yearMonth;
+            navigationState.currentFolder = '';
+            updateUrl('push');
+            setActiveButton('yearList', yearMonth);
+            await loadCategoryFolders(yearMonth);
+            startFolderSSE(categoryKey, yearMonth);
+        }
+
+        async function selectFolder(folderPath, folderId) {
+            if (!folderPath) return;
+            navigationState.currentFolder = folderPath;
+            navigationState.currentFolderId = folderId;  // 儲存簡化 ID 用於 API 調用
+            navigationState.currentYearMonth = navigationState.currentYearMonth || folderPath.slice(3, 8);
+            updateUrl('push');
+            setActiveButton('folderList', folderPath);
+            await loadFolderFiles(folderPath, folderId);
+        }
+
+        async function goBack() {
+            if (navigationState.currentFolder) {
+                navigationState.currentFolder = '';
+                updateUrl('push');
+                await loadCategoryFolders(navigationState.currentYearMonth);
+                startFolderSSE(categoryKey, navigationState.currentYearMonth);
+            } else if (navigationState.currentYearMonth) {
+                navigationState.currentYearMonth = '';
+                navigationState.currentFolder = '';
+                updateUrl('push');
+                await loadCategoryYears();
+            }
+        }
+
+        async function createFolder(categoryKey) {
+            const input = document.getElementById('newFolderName');
+            if (!input || !input.value.trim()) return alert('請輸入資料夾名稱');
+            const folderName = input.value.trim();
+            try {
+                const res = await fetch('/api/create-folder', {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({category: categoryKey, folder: folderName})
+                });
+                const json = await res.json();
+                if (json.status === 'success') {
+                    alert('資料夾已建立');
+                    if (navigationState.currentYearMonth) {
+                        await selectYearMonth(navigationState.currentYearMonth);
+                    } else {
+                        await loadCategoryYears();
+                    }
+                } else {
+                    alert('建立失敗：' + (json.message || '未知錯誤'));
+                }
+            } catch (e) {
+                console.error(e);
+                alert('建立失敗：' + e.message);
+            }
+        }
+
+        function startFolderSSE(categoryKey, yearMonth) {
+            if (folderSSE) stopFolderSSE();
+            if (!yearMonth) return;
+            const url = `/api/subscribe-folders/${encodeURIComponent(categoryKey)}/${encodeURIComponent(yearMonth)}`;
+            folderSSE = new EventSource(url);
+            folderSSE.onmessage = function(evt) {
+                try {
+                    const payload = JSON.parse(evt.data);
+                    if (payload.event === 'new-folder') {
+                        const folder = payload.folder;
+                        const folderList = document.getElementById('folderList');
+                        if (!folderList.querySelector(`[data-folder-id="${folder}"]`)) {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'item-btn';
+                            btn.dataset.folderId = folder;
+                            btn.innerHTML = `📁 ${folder}<br><small>新增</small>`;
+                            btn.onclick = function() { selectFolder(folder); };
+                            folderList.insertBefore(btn, folderList.firstChild);
+                        }
+                    }
+                } catch (e) {
+                    console.error('SSE parse error', e);
+                }
+            };
+            folderSSE.onerror = function() {
+                stopFolderSSE();
+                setTimeout(() => startFolderSSE(categoryKey, yearMonth), 3000);
+            };
+        }
+
+        function stopFolderSSE() {
+            if (folderSSE) {
+                try { folderSSE.close(); } catch (_) {}
+                folderSSE = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 優先以目前 URL 為準（支援直接貼上深層連結）
+            const loc = parseLocationPath();
+            await loadCategoryYears();
+            if (loc.ym) {
+                // 使用 replaceState 設定初始狀態，避免多個歷史紀錄
+                navigationState.currentYearMonth = loc.ym;
+                navigationState.currentFolder = loc.folder ? normalizeFolderId(loc.folder) : '';
+                await loadCategoryFolders(navigationState.currentYearMonth);
+                if (navigationState.currentFolder) await selectFolder(navigationState.currentFolder);
+                startFolderSSE(categoryKey, navigationState.currentYearMonth);
+                updateUrl('replace');
+            } else if (initialYearMonth) {
+                // fallback to template-injected values
+                await selectYearMonth(initialYearMonth);
+                if (initialFolderId) await selectFolder(initialFolderId);
+            } else {
+                updateUrl('replace');
+            }
+        });
+    </script>
+</body>
+</html>

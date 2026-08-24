@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LM Studio 助手</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #f0f2f5; margin: 0; padding: 15px; }
+        .container { max-width: 700px; margin: auto; }
+        .chat-box { background: white; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 20px; display: flex; flex-direction: column; height: 70vh; }
+        .chat-messages { flex: 1; overflow-y: auto; margin-bottom: 20px; padding: 10px; border: 1px solid #eee; border-radius: 10px; background: #fafafa; }
+        textarea { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; resize: none; max-height: 100px; }
+        .message { margin-bottom: 12px; padding: 10px; border-radius: 8px; white-space: pre-wrap; word-wrap: break-word; }
+        .message.user { background: #007bff; color: white; margin-left: 40px; text-align: right; }
+        .message.assistant { background: #e9ecef; color: #333; margin-right: 40px; }
+        .input-area { display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+        button { padding: 12px 20px; background: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .status { font-size: 12px; color: #666; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chat-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="margin: 0;">🤖 LM Studio 助手</h2>
+                <a href="/" style="text-decoration: none;">
+                    <button style="padding: 10px 15px; width: auto;">🎬 返回批處理</button>
+                </a>
+            </div>
+            
+            
+            
+            <div class="chat-messages" id="messages"></div>
+            <!-- 其餘內容... -->
+            <div class="input-area">
+                <textarea id="userInput" placeholder="輸入訊息...(Shift+Enter 換行，Enter 發送)" style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; resize: none; font-family: inherit; max-height: 100px;"></textarea>
+                <button onclick="sendMessage()">送出</button>
+            </div>
+            <div class="status" id="status">已連接</div>
+        </div>
+    </div>
+
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const userInput = document.getElementById('userInput');
+        const statusDiv = document.getElementById('status');
+        const STORAGE_KEY = 'llm_chat_history';
+
+        // 鍵盤事件：Shift+Enter 換行，Enter 發送
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 載入已存在的聊天記錄
+        function loadChatHistory() {
+            const history = localStorage.getItem(STORAGE_KEY);
+            if (history) {
+                try {
+                    const messages = JSON.parse(history);
+                    messages.forEach(msg => {
+                        addMessage(msg.role, msg.text, false);
+                    });
+                } catch (e) {
+                    console.error('載入聊天記錄失敗:', e);
+                }
+            }
+        }
+
+        // 儲存聊天記錄到 localStorage
+        function saveChatHistory() {
+            const messages = [];
+            messagesDiv.querySelectorAll('.message').forEach(div => {
+                messages.push({
+                    role: div.classList.contains('user') ? 'user' : 'assistant',
+                    text: div.innerText
+                });
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+        }
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            // 顯示用戶訊息
+            addMessage('user', message);
+            userInput.value = '';
+            userInput.disabled = true;
+
+            statusDiv.innerText = '⏳ LM Studio 思考中...';
+
+            try {
+                const response = await fetch('/api/llm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                if (data.error) {
+                    addMessage('assistant', `❌ 錯誤: ${data.error}`);
+                } else {
+                    addMessage('assistant', data.reply);
+                }
+                statusDiv.innerText = '✅ 已連接';
+            } catch (e) {
+                addMessage('assistant', `❌ 連接失敗: ${e.message}`);
+                statusDiv.innerText = '❌ 連接失敗';
+            }
+
+            userInput.disabled = false;
+            userInput.focus();
+        }
+
+        function addMessage(role, text, save = true) {
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerText = text;
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            if (save) saveChatHistory();
+        }
+
+        
+        loadChatHistory();
+
+        // 頁面卸載時儲存
+        window.addEventListener('beforeunload', saveChatHistory);
+    </script>
+</body>
+</html>

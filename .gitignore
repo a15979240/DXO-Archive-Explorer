@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Local runtime settings
+.env
+.env.*
+!.env.example
+
+# Local data folders
+uploads/
+request_log.json
+metadata_cache.json
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
