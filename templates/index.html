@@ -262,7 +262,7 @@
                     'thumb': { icon: '🖼️', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
                     'xd3': { icon: '📦', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
                     'dng': { icon: '🎞️', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-                    'raw': { icon: '📸', bg: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' },
+                    'lut': { icon: '📸', bg: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' },
                     'avif': { icon: '🖼️', bg: 'linear-gradient(135deg, #00c6ff 0%, #0072ff 100%)' }
                 };
                 
@@ -731,8 +731,8 @@
                     return;
                 }
                 
-                const thumbRoots = { xd3: '/results', avif: '/results', raw: '/unmodified', dng: '/dng' };
-                const originRoots = { xd3: '/origin', avif: '/avif', raw: '/unmodified', dng: '/dng' };
+                const thumbRoots = { xd3: '/results', avif: '/results', lut: '/unmodified', dng: '/dng' };
+                const originRoots = { xd3: '/origin', avif: '/avif', lut: '/unmodified', dng: '/dng' };
                 const thumbRoot = thumbRoots[src] || '/results';
                 const originRoot = originRoots[src] || '/origin';
 
